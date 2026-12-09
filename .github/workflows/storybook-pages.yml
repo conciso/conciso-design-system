@@ -241,10 +241,34 @@ jobs:
         with:
           path: ${{ runner.temp }}/site
 
+      # deploy-pages sucht das Artefakt direkt nach dem Upload und bricht ab, wenn die Liste es
+      # noch nicht enthält (Fehler `No artifacts named … were found`) — ein Timing-Problem
+      # der Artefakt-API, das die Action selbst (auch v5) nicht abfängt. Deshalb ein zweiter
+      # Versuch nach kurzer Pause; der Deploy ist idempotent.
       - name: Auf GitHub Pages deployen
         if: steps.site.outputs.bereit == 'true'
-        id: deployment
+        id: deploy_1
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+
+      - name: Vor dem zweiten Deploy-Versuch warten
+        if: steps.site.outputs.bereit == 'true' && steps.deploy_1.outcome == 'failure'
+        run: |
+          echo "::warning::Erster Deploy-Versuch gescheitert, neuer Versuch in 30 s."
+          sleep 30
+
+      - name: Auf GitHub Pages deployen (zweiter Versuch)
+        if: steps.site.outputs.bereit == 'true' && steps.deploy_1.outcome == 'failure'
+        id: deploy_2
+        uses: actions/deploy-pages@v4
+
+      # Ein Name für die URL, egal welcher Versuch erfolgreich war.
+      - name: Seiten-URL festhalten
+        if: steps.site.outputs.bereit == 'true'
+        id: deployment
+        env:
+          URL: ${{ steps.deploy_1.outputs.page_url || steps.deploy_2.outputs.page_url }}
+        run: echo "page_url=$URL" >> "$GITHUB_OUTPUT"
 
       # Ein Job mit `environment:` hinge sein Deployment hier an main (workflow_run-Kontext) —
       # im PR erschiene kein „View deployment“. Deshalb ein eigenes Deployment im Environment
