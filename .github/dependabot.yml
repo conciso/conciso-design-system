@@ -1,0 +1,15 @@
+# Hält die GitHub Actions in .github/workflows aktuell. Die Node-Version der Workflows steht in
+# der .nvmrc und wird von Dependabot NICHT angehoben — das bleibt ein bewusster, manueller Schritt.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    # Ein gemeinsamer PR statt eines PRs pro Action.
+    groups:
+      github-actions:
+        patterns:
+          - '*'
