@@ -24,6 +24,7 @@ on:
       - 'tools/checks/consumer-smoke-test.sh'
       - 'tools/release/stamp-version.mjs'
       - 'package.json'
+      - '.nvmrc'
       - 'package-lock.json'
       - '.github/workflows/consumer-smoke-test.yml'
   pull_request:
@@ -64,7 +65,7 @@ jobs:
     outputs:
       relevant: ${{ steps.diff.outputs.relevant }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Bei pull_request ist HEAD der Merge-Commit; HEAD^1 (Base) reicht als Diff-Basis.
           fetch-depth: 2
@@ -78,6 +79,7 @@ jobs:
           'tools/checks/consumer-smoke-test.sh'
           'tools/release/stamp-version.mjs'
           'package.json'
+          '.nvmrc'
           'package-lock.json'
           '.github/workflows/consumer-smoke-test.yml'
 
@@ -89,14 +91,14 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.relevant != 'false' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Beim Aufruf aus publish.yml ggf. ein älterer Quellstand (Nachziehen eines halben
           # Releases); bei push/pull_request ist inputs.ref leer → auslösender Commit.
           ref: ${{ inputs.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
       # npm-Workspaces (packages/*, apps/*) → vom Repo-Root installieren.

@@ -18,14 +18,14 @@ jobs:
     name: Commit-Konvention prüfen
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Volle History + Tags: der Job braucht sowohl alle Commits der Basis..HEAD-Range
           # als auch den letzten vX.Y.Z-Tag, um die Zielversion in der Summary zu nennen.
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
       - name: Dependencies installieren
         run: npm ci
       - name: Veröffentlichungsrelevante Commits prüfen

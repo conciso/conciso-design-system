@@ -7,6 +7,7 @@ on:
       - 'packages/css/**'
       - 'tools/checks/check-dark-states.mjs'
       - 'package.json'
+      - '.nvmrc'
       - '.github/workflows/css-core.yml'
   pull_request:
   # Kein paths-Filter: „Build (tokens + icons + css)“ ist Pflicht-Check im Ruleset für main —
@@ -21,10 +22,10 @@ jobs:
     name: Build (tokens + icons + css)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
       # Gebaut wird nur das CSS-Paket (nicht der Root-Build, der auch Angular-Lib, Storybook
       # und MCP-Snapshot baut). Die Build-Skripte sind reines Node (tokens → icons →
       # gebündeltes CSS), daher kein npm install nötig.

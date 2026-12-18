@@ -22,6 +22,7 @@ on:
       - 'docs/legacy-site/**'
       - 'tools/checks/check-contrast.mjs'
       - 'package.json'
+      - '.nvmrc'
       - '.github/workflows/storybook-angular.yml'
       - '.github/workflows/storybook-preview.yml'
       - '.github/workflows/storybook-pages.yml'
@@ -50,12 +51,12 @@ jobs:
         working-directory: apps/storybook
     steps:
       # Volle Historie: story-links.mjs braucht den Merge-Base mit dem Ziel-Branch.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
       # npm-Workspaces → vom Repo-Root aus installieren (wie storybook-angular.yml).
@@ -95,7 +96,7 @@ jobs:
       # aus. Die PR-Nummer nimmt der Publish-Workflow aus dem workflow_run-Payload, nicht aus
       # dem Artefakt.
       - name: Vorschau-Build hochladen
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: storybook-preview
           path: apps/storybook/dist
@@ -104,7 +105,7 @@ jobs:
       # Fremddaten für den Publish-Workflow — er prüft sie, bevor er daraus einen Kommentar macht.
       - name: Story-Links hochladen
         if: steps.story-links.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: storybook-story-links
           path: ${{ runner.temp }}/story-links.json
