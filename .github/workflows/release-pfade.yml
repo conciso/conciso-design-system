@@ -25,10 +25,10 @@ jobs:
     name: Deckung der veröffentlichungsrelevanten Pfade prüfen
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
       - name: Deckung prüfen
         run: npm run check:relevant-paths
       # Fast-Exit-Skript der Pflicht-Checks (tools/ci/changed-paths.mjs): dependency-frei wie
@@ -43,10 +43,10 @@ jobs:
     name: Release-Skripte testen
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Dependencies installieren

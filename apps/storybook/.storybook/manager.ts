@@ -19,6 +19,7 @@ import {
   Languages,
   Layers,
   LayoutGrid,
+  List,
   Menu,
   MessageCircleMore,
   MessagesSquare,
@@ -27,6 +28,7 @@ import {
   Newspaper,
   Scan,
   ShieldCheck,
+  SlidersHorizontal,
   Smartphone,
   Smile,
   Sparkles,
@@ -51,18 +53,18 @@ const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches 
 // fachliche Abschnitt bekommt dasselbe Icon vor seinem Storybook-Sidebar-Knoten.
 // Das ersetzt den früheren Grund,
 // renderLabel wegzulassen (ein Angular-Tag auf 158 von 181 Zeilen
-// unterschied nichts) — der neue Zweck ist gezielt: er trifft genau die 35
+// unterschied nichts) — der neue Zweck ist gezielt: er trifft genau die 40
 // Sektions-Zeilen und dient der Wiedererkennung innerhalb der Sidebar.
 //
 // Die Schlüssel sind Storybooks eigene Knoten-IDs. Sie folgen zwar dem
-// Muster sanitize("Wurzel/Sektion") (z. B. "Komponenten/Buttons" →
-// "komponenten-buttons"), aber NICHT immer: eine Sektion mit nur einem
+// Muster sanitize("Wurzel/Sektion") (z. B. "Komponenten/Button" →
+// "komponenten-button"), aber NICHT immer: eine Sektion mit nur einem
 // einzigen Kind (nur eine MDX-Seite, keine weitere Bauteil-Ebene darunter)
 // verschmilzt Storybook mit diesem Kind zu einer Zeile und hängt dessen
 // Story-Namen an, z. B. "grundlagen-elevation--übersicht" statt
 // "grundlagen-elevation". Deshalb keine Ableitung aus einer Formel, sondern
 // jede ID einzeln aus dem gerenderten Sidebar-DOM (`[data-item-id]`) des
-// laufenden Story-Index abgelesen. Jede der 35 Sektionen trifft
+// laufenden Story-Index abgelesen. Jede der 40 Sektionen trifft
 // genau einen dieser Knoten.
 const SECTION_ICONS: Record<string, string> = {
   'marke-markenrad--übersicht': Sparkles,
@@ -78,7 +80,7 @@ const SECTION_ICONS: Record<string, string> = {
   'grundlagen-design-tokens--übersicht': Boxes,
   'grundlagen-icons--übersicht': Smile,
   'grundlagen-barrierefreiheit--übersicht': ShieldCheck,
-  'komponenten-buttons': MousePointerClick,
+  'komponenten-button': MousePointerClick,
   'komponenten-chips-badges-pills': Tag,
   'komponenten-inputs-forms': SquarePen,
   'komponenten-dropdowns': ChevronsUpDown,
@@ -87,6 +89,8 @@ const SECTION_ICONS: Record<string, string> = {
   'komponenten-cards-teaser': Layers,
   'komponenten-call-to-action': Download,
   'komponenten-tabelle': Table,
+  'komponenten-vergleichstabelle': SlidersHorizontal,
+  'komponenten-fakten-liste': List,
   'komponenten-zitate-testimonials': MessagesSquare,
   'komponenten-code-block': SquareCode,
   'komponenten-slider-carousel': Copy,
@@ -99,7 +103,7 @@ const SECTION_ICONS: Record<string, string> = {
   'seitenmuster-beitragsübersicht--übersicht': Newspaper,
   'seitenmuster-veranstaltung--übersicht': CalendarDays,
   'seitenmuster-veranstaltungsübersicht--übersicht': Newspaper,
-  'seitenmuster-seminar-·-training--übersicht': GraduationCap,
+  'seitenmuster-seminar-·-training': GraduationCap,
   'seitenmuster-angebots-detailseite--übersicht': Tag,
   'beispielseiten-übersicht--übersicht': AppWindow,
   'referenzen-quellen--übersicht': BookOpen,
@@ -111,8 +115,18 @@ const SECTION_ICONS: Record<string, string> = {
 // CSS-Custom-Properties aus dem Design System (siehe Kommentar zum Theme
 // oben) — deshalb stehen beide Werte hier fest verdrahtet, nicht als
 // icon.strokeWidth (das ist der Wert für die native Darstellungsgröße).
+// Strichstärke 1.25 statt 1: manager-head.html setzt dazu
+// vector-effect: non-scaling-stroke, die Zahl gilt also in Bildschirm-Pixeln
+// und nicht in viewBox-Einheiten — so wirken dichte und lockere Icons
+// gleich schwer, unabhängig von ihrer viewBox.
 const SECTION_ICON_SIZE = 16;
-const SECTION_ICON_STROKE_WIDTH = 1;
+const SECTION_ICON_STROKE_WIDTH = 1.25;
+
+// Storybook setzt vor Ordner-Knoten (type 'group' | 'component') einen Pfeil,
+// vor Blättern nicht. Blätter mit Icon rücken deshalb um diese Breite nach
+// links, damit Icon und Text auf einer x-Position mit den Ordnern stehen.
+// Gemessen am laufenden Manager: Ordner x=34, Blätter x=40.
+const LEAF_ICON_SHIFT = 6;
 
 // lucide-static liefert jedes Icon als fertigen SVG-String (24er-Raster,
 // Strich-Stil). Nur der Innenteil wird übernommen: Das umgebende <svg> baut
@@ -144,6 +158,10 @@ function renderSectionIcon(svg: string) {
 
 addons.setConfig({
   theme: prefersDark ? concisoDark : concisoLight,
+  // Startbreite der Seitenleiste 320 statt 300 px: die Einrückung je Ebene
+  // (manager-head.html) lässt Story-Namen bei x=92 beginnen, lange Namen
+  // umbrächen sonst früher. Nur der Startwert, die Leiste bleibt ziehbar.
+  layout: { navSize: 320 },
   sidebar: {
     // Startzustand: die drei Wurzeln mit den wenigsten Einträgen (Seitenmuster,
     // Beispielseiten, Referenzen) beginnen zugeklappt, Marke, Grundlagen und
@@ -181,6 +199,7 @@ addons.setConfig({
             gap: 6,
             minWidth: 0,
             textIndent: 0,
+            marginLeft: item.type === 'group' || item.type === 'component' ? 0 : -LEAF_ICON_SHIFT,
           },
         },
         icon,

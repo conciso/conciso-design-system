@@ -94,14 +94,14 @@ jobs:
       publish_mcp_npm: ${{ steps.ermitteln.outputs.publish_mcp_npm }}
       dry: ${{ steps.ermitteln.outputs.dry }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Volle History + Tags: semantic-release muss den letzten vX.Y.Z-Tag finden und
           # alle Commits seit dort auswerten können.
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           registry-url: https://npm.pkg.github.com
           scope: '@conciso'
       - name: Dependencies installieren
@@ -316,7 +316,7 @@ jobs:
       # Finalisierung stammen die Notes aus dem annotierten Tag, nicht aus der Engine.
       - name: Notizen als Artefakt weiterreichen
         if: steps.ermitteln.outputs.publish == 'true' && steps.ermitteln.outputs.notes == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-notes
           path: release-notes-generated.md
@@ -392,13 +392,13 @@ jobs:
       # Nicht zwingend der ausgelöste Commit: beim Nachziehen eines halben Releases der
       # Quellstand des schon veröffentlichten Pakets (siehe `ermitteln`), damit beide
       # Lockstep-Pakete denselben Inhalt tragen und der Tag auf diesem Stand landet.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.pruefen.outputs.source_sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: env.BAUEN == 'true'
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
           registry-url: https://npm.pkg.github.com
@@ -481,10 +481,10 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # ── npmjs (ADR-0011) ─────────────────────────────────────────────────────────
-      # npm-CLI aktualisieren: Trusted Publishing (OIDC) verlangt npm >= 11.5.1 (Node >=
-      # 22.14.0 hat der Runner über setup-node ohnehin). Node 22 bringt derzeit eine ältere
-      # npm-Version mit, deshalb hier explizit heben — ERST NACH den GitHub-Packages-Publishes
-      # oben (jetzt drei), damit die (erprobte) Standard-npm-Version dafür unangetastet bleibt.
+      # npm-CLI absichern: Trusted Publishing (OIDC) verlangt npm >= 11.5.1 und Node >= 22.14.0.
+      # Node kommt aus der .nvmrc; welche npm-Version es mitbringt, hängt vom Node-Patchstand ab,
+      # deshalb hier explizit festlegen — ERST NACH den GitHub-Packages-Publishes oben (jetzt
+      # drei), damit die (erprobte) Standard-npm-Version dafür unangetastet bleibt.
       - name: npm-CLI für npmjs Trusted Publishing aktualisieren
         if: >-
           needs.pruefen.outputs.publish_css_npm == 'true' || needs.pruefen.outputs.publish_lib_npm == 'true' ||
@@ -520,7 +520,7 @@ jobs:
         run: npm publish "${{ steps.mcp_pack.outputs.tarball }}" ${{ steps.mode.outputs.flag }} --@conciso:registry=https://registry.npmjs.org --access public
       - name: Release-Notizen herunterladen
         if: env.DRY == 'false' && needs.pruefen.outputs.notes == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-notes
       # Der Tag macht die Konvention aus dem CHANGELOG wahr („Releases werden als

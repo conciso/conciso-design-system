@@ -149,14 +149,14 @@ jobs:
             echo "BUILD=$RUNNER_TEMP/build"
           } >> "$GITHUB_ENV"
       # Default-Branch, nicht der PR-Stand: ausgeführt wird nur Code von main.
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
 
       - name: Build des auslösenden Laufs herunterladen
         if: needs.pruefen.outputs.modus != 'neu-zusammensetzen'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: ${{ needs.pruefen.outputs.artefakt }}
           path: ${{ runner.temp }}/build
@@ -237,14 +237,38 @@ jobs:
 
       - name: Site als Pages-Artefakt hochladen
         if: steps.site.outputs.bereit == 'true'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/site
 
+      # deploy-pages sucht das Artefakt direkt nach dem Upload und bricht ab, wenn die Liste es
+      # noch nicht enthält (Fehler `No artifacts named … were found`) — ein Timing-Problem
+      # der Artefakt-API, das die Action selbst (auch v5) nicht abfängt. Deshalb ein zweiter
+      # Versuch nach kurzer Pause; der Deploy ist idempotent.
       - name: Auf GitHub Pages deployen
         if: steps.site.outputs.bereit == 'true'
+        id: deploy_1
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      - name: Vor dem zweiten Deploy-Versuch warten
+        if: steps.site.outputs.bereit == 'true' && steps.deploy_1.outcome == 'failure'
+        run: |
+          echo "::warning::Erster Deploy-Versuch gescheitert, neuer Versuch in 30 s."
+          sleep 30
+
+      - name: Auf GitHub Pages deployen (zweiter Versuch)
+        if: steps.site.outputs.bereit == 'true' && steps.deploy_1.outcome == 'failure'
+        id: deploy_2
+        uses: actions/deploy-pages@v5
+
+      # Ein Name für die URL, egal welcher Versuch erfolgreich war.
+      - name: Seiten-URL festhalten
+        if: steps.site.outputs.bereit == 'true'
         id: deployment
-        uses: actions/deploy-pages@v4
+        env:
+          URL: ${{ steps.deploy_1.outputs.page_url || steps.deploy_2.outputs.page_url }}
+        run: echo "page_url=$URL" >> "$GITHUB_OUTPUT"
 
       # Ein Job mit `environment:` hinge sein Deployment hier an main (workflow_run-Kontext) —
       # im PR erschiene kein „View deployment“. Deshalb ein eigenes Deployment im Environment
@@ -289,14 +313,14 @@ jobs:
       SEITEN_URL: ${{ needs.veroeffentlichen.outputs.seiten_url }}
     steps:
       # Default-Branch: gerendert wird mit dem Skript von main.
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
       # Fehlt das Artefakt (Ermittlung gescheitert), steht im Kommentar nur der Vorschau-Link.
       - name: Story-Links des auslösenden Laufs herunterladen
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: storybook-story-links
           path: ${{ runner.temp }}/links

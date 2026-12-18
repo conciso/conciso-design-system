@@ -23,6 +23,7 @@ on:
       - 'apps/storybook/**'
       - 'packages/angular/**'
       - 'packages/css/**'
+      - '.nvmrc'
       - '.github/workflows/visual.yml'
   pull_request:
   # Kein paths-Filter: „Visual-Regression“ ist Pflicht-Check im Ruleset für main —
@@ -46,7 +47,7 @@ jobs:
     outputs:
       relevant: ${{ steps.diff.outputs.relevant }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Bei pull_request ist HEAD der Merge-Commit; HEAD^1 (Base) reicht als Diff-Basis.
           fetch-depth: 2
@@ -58,6 +59,7 @@ jobs:
           'packages/angular/**'
           'packages/css/**'
           'package.json'
+          '.nvmrc'
           'package-lock.json'
           '.github/workflows/visual.yml'
 
@@ -76,10 +78,10 @@ jobs:
       run:
         working-directory: apps/storybook
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: package-lock.json
       # npm-Workspaces (apps/storybook + packages/angular teilen sich @angular/* etc. in
@@ -125,13 +127,13 @@ jobs:
         run: echo "::notice::Keine Visual-Baselines eingecheckt — Vergleich übersprungen. Das visual-baselines-Artefakt eines push/dispatch-Laufs nach apps/storybook/visual-snapshots/ committen."
       - name: Baselines als Artefakt (bei Erzeugung)
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && steps.bl.outputs.exist == 'false')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: visual-baselines
           path: apps/storybook/visual-snapshots/
       - name: Diff-Bilder als Artefakt (bei Fehler)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: visual-diffs
           path: apps/storybook/visual-snapshots/__diff_output__/
